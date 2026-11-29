@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="SelfCheck AI — помічник із самооцінювання навчальних проєктів для учнів 7–11 класів.">
+  <title>Самооцінювання проєкту | SelfCheck AI</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="site-shell" id="home">
+    <!-- Шапка сайту -->
+    <header class="site-header">
+      <a class="brand" href="#home" aria-label="SelfCheck AI — головна">
+        <span class="brand-icon" aria-hidden="true">✓<span>✦</span></span>
+        <span class="brand-text"><strong>SelfCheck AI</strong><small>Твій помічник із самооцінювання</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Основна навігація">
+        <a href="#home">Головна</a>
+        <a href="#how-it-works">Як це працює</a>
+        <a href="#about">Про сервіс</a>
+      </nav>
+      <span class="grade-badge">🎓 7–11 класи</span>
+    </header>
+
+    <main>
+      <!-- Індикатор етапів -->
+      <section class="steps-section" id="how-it-works" aria-label="Етапи роботи">
+        <ol class="steps">
+          <li class="step step-active"><span class="step-number">1</span><span>Самооцінювання</span></li>
+          <li class="step"><span class="step-number">2</span><span>Аналіз ШІ</span></li>
+          <li class="step"><span class="step-number">3</span><span>Порівняння</span></li>
+          <li class="step"><span class="step-number">4</span><span>Рефлексія</span></li>
+        </ol>
+      </section>
+
+      <section class="intro" aria-labelledby="page-title">
+        <div>
+          <span class="eyebrow">✦ Твоя думка має значення</span>
+          <h1 id="page-title">Оціни свій <span>навчальний проєкт</span></h1>
+          <p>Спочатку твоя думка. Потім — аргументований аналіз ШІ.</p>
+        </div>
+        <div class="intro-decoration" aria-hidden="true"><span>✓</span><span>✦</span></div>
+      </section>
+
+      <!-- Форма: згодом її можна підключити до Flask -->
+      <form id="assessment-form" action="#" method="post">
+        <div class="form-layout">
+          <div class="left-column">
+            <section class="panel" aria-labelledby="project-heading">
+              <h2 id="project-heading">📋 Мій проєкт</h2>
+              <div class="field">
+                <label for="project-title">Назва проєкту</label>
+                <input id="project-title" name="project_title" type="text" placeholder="Наприклад: Як зменшити кількість пластику в школі" required maxlength="150">
+              </div>
+              <div class="field">
+                <label for="teacher-requirements">Завдання та вимоги вчителя</label>
+                <textarea id="teacher-requirements" name="teacher_requirements" rows="5" placeholder="Опиши, що потрібно було виконати..." required></textarea>
+              </div>
+              <div class="field">
+                <label for="project-text">Текст виконаної роботи</label>
+                <textarea id="project-text" name="project_text" rows="10" placeholder="Встав або введи текст свого навчального проєкту..." required></textarea>
+              </div>
+            </section>
+
+            <!-- Особиста рефлексія -->
+            <section class="panel reflection-panel" aria-labelledby="reflection-heading">
+              <h2 id="reflection-heading">✦ Мої враження</h2>
+              <p class="section-hint">Обери відповідь, яка найбільше відповідає твоїм відчуттям.</p>
+              <fieldset class="reflection-question">
+                <legend>Наскільки ти задоволений результатом своєї роботи?</legend>
+                <div class="choice-row">
+                  <label><input type="radio" name="satisfaction" value="low" required><span>Не дуже</span></label>
+                  <label><input type="radio" name="satisfaction" value="medium"><span>Частково</span></label>
+                  <label><input type="radio" name="satisfaction" value="high"><span>Дуже</span></label>
+                </div>
+              </fieldset>
+              <fieldset class="reflection-question">
+                <legend>Наскільки впевнено ти володієш матеріалом?</legend>
+                <div class="choice-row">
+                  <label><input type="radio" name="confidence" value="low" required><span>Невпевнено</span></label>
+                  <label><input type="radio" name="confidence" value="medium"><span>Достатньо</span></label>
+                  <label><input type="radio" name="confidence" value="high"><span>Впевнено</span></label>
+                </div>
+              </fieldset>
+              <fieldset class="reflection-question">
+                <legend>Скільки зусиль ти доклав для виконання проєкту?</legend>
+                <div class="choice-row">
+                  <label><input type="radio" name="effort" value="low" required><span>Небагато</span></label>
+                  <label><input type="radio" name="effort" value="medium"><span>Помірно</span></label>
+                  <label><input type="radio" name="effort" value="high"><span>Багато</span></label>
+                </div>
+              </fieldset>
+            </section>
+          </div>
+
+          <!-- П'ять критеріїв самооцінювання -->
+          <section class="criteria-section" aria-labelledby="criteria-heading">
+            <div class="criteria-heading">
+              <div><h2 id="criteria-heading">Моя самооцінка</h2><p>Оціни кожен критерій і поясни свій вибір.</p></div>
+              <span class="scale-badge">Шкала 0–12</span>
+            </div>
+
+            <article class="criterion-card">
+              <div class="criterion-title"><span class="criterion-icon">✧</span><div><h3>Правильність та точність</h3><p>Вірність розв'язків, відсутність помилок.</p></div></div>
+              <div class="score-heading"><label for="score-accuracy">Моя оцінка</label><output for="score-accuracy" id="value-accuracy">9 / 12</output></div>
+              <input class="score-slider" type="range" id="score-accuracy" name="score_accuracy" min="0" max="12" value="9">
+              <div class="range-labels"><span>0</span><span>12</span></div>
+              <label class="reason-label" for="reason-accuracy">Чому я так вважаю?</label>
+              <textarea id="reason-accuracy" name="reason_accuracy" rows="2" placeholder="Наприклад: Я перевірив факти у двох джерелах..."></textarea>
+            </article>
+
+            <article class="criterion-card">
+              <div class="criterion-title"><span class="criterion-icon">▱</span><div><h3>Обсяг та повнота</h3><p>Повнота виконання всіх частин завдання.</p></div></div>
+              <div class="score-heading"><label for="score-completeness">Моя оцінка</label><output for="score-completeness" id="value-completeness">9 / 12</output></div>
+              <input class="score-slider" type="range" id="score-completeness" name="score_completeness" min="0" max="12" value="9">
+              <div class="range-labels"><span>0</span><span>12</span></div>
+              <label class="reason-label" for="reason-completeness">Чому я так вважаю?</label>
+              <textarea id="reason-completeness" name="reason_completeness" rows="2" placeholder="Я виконав усі частини завдання, тому що..."></textarea>
+            </article>
+
+            <article class="criterion-card">
+              <div class="criterion-title"><span class="criterion-icon">☷</span><div><h3>Дотримання вимог</h3><p>Відповідність інструкціям учителя.</p></div></div>
+              <div class="score-heading"><label for="score-requirements">Моя оцінка</label><output for="score-requirements" id="value-requirements">9 / 12</output></div>
+              <input class="score-slider" type="range" id="score-requirements" name="score_requirements" min="0" max="12" value="9">
+              <div class="range-labels"><span>0</span><span>12</span></div>
+              <label class="reason-label" for="reason-requirements">Чому я так вважаю?</label>
+              <textarea id="reason-requirements" name="reason_requirements" rows="2" placeholder="Я дотримався таких вимог учителя..."></textarea>
+            </article>
+
+            <article class="criterion-card">
+              <div class="criterion-title"><span class="criterion-icon">♧</span><div><h3>Глибина розкриття теми</h3><p>Змістовність та використання додаткової інформації.</p></div></div>
+              <div class="score-heading"><label for="score-depth">Моя оцінка</label><output for="score-depth" id="value-depth">9 / 12</output></div>
+              <input class="score-slider" type="range" id="score-depth" name="score_depth" min="0" max="12" value="9">
+              <div class="range-labels"><span>0</span><span>12</span></div>
+              <label class="reason-label" for="reason-depth">Чому я так вважаю?</label>
+              <textarea id="reason-depth" name="reason_depth" rows="2" placeholder="Я дослідив тему докладно та використав..."></textarea>
+            </article>
+
+            <article class="criterion-card">
+              <div class="criterion-title"><span class="criterion-icon">☏</span><div><h3>Зрозумілість та чіткість</h3><p>Логічність викладу й доступність пояснення.</p></div></div>
+              <div class="score-heading"><label for="score-clarity">Моя оцінка</label><output for="score-clarity" id="value-clarity">9 / 12</output></div>
+              <input class="score-slider" type="range" id="score-clarity" name="score_clarity" min="0" max="12" value="9">
+              <div class="range-labels"><span>0</span><span>12</span></div>
+              <label class="reason-label" for="reason-clarity">Чому я так вважаю?</label>
+              <textarea id="reason-clarity" name="reason_clarity" rows="2" placeholder="Мій текст зрозумілий, оскільки..."></textarea>
+            </article>
+          </section>
+        </div>
+
+        <!-- Завершення: кнопка поки не надсилає форму -->
+        <div class="form-footer">
+          <button class="primary-button" type="button" aria-describedby="future-feature">Завершити самооцінювання <span aria-hidden="true">→</span></button>
+          <p>✦ Твоя оцінка — перший крок до вдосконалення!</p>
+        </div>
+        <p class="future-note" id="future-feature">Демонстраційна версія: збереження результатів та аналіз ШІ будуть доступні на наступних етапах розроблення.</p>
+      </form>
+    </main>
+
+    <footer class="site-footer" id="about"><p><strong>SelfCheck AI</strong> — навчальний вебсервіс для розвитку навичок самооцінювання учнів 7–11 класів.</p></footer>
+  </div>
+
+  <!-- Єдиний JavaScript: оновлює цифру біля повзунка -->
+  <script>
+    const sliders = document.querySelectorAll('.score-slider');
+    sliders.forEach(function (slider) {
+      const scoreOutput = document.getElementById('value-' + slider.id.replace('score-', ''));
+      function updateScore() {
+        scoreOutput.textContent = slider.value + ' / 12';
+        slider.style.setProperty('--slider-progress', (Number(slider.value) / 12 * 100) + '%');
+      }
+      slider.addEventListener('input', updateScore);
+      updateScore();
+    });
+  </script>
+</body>
+</html>
