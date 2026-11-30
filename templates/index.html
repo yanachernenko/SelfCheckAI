@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="SelfCheck AI — помічник із самооцінювання навчальних проєктів для учнів 7–11 класів.">
   <title>Самооцінювання проєкту | SelfCheck AI</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
 </head>
 <body>
   <div class="site-shell" id="home">
@@ -43,23 +43,31 @@
         <div class="intro-decoration" aria-hidden="true"><span>✓</span><span>✦</span></div>
       </section>
 
-      <!-- Форма: згодом її можна підключити до Flask -->
-      <form id="assessment-form" action="#" method="post">
+      <!-- Форма самооцінювання -->
+      <form id="assessment-form" action="{{ url_for('evaluate') }}" method="post">
+        {% if errors %}
+        <section class="panel form-errors" role="alert" aria-labelledby="errors-heading">
+          <h2 id="errors-heading">Перевір введені дані</h2>
+          <ul>
+            {% for error in errors %}<li>{{ error }}</li>{% endfor %}
+          </ul>
+        </section>
+        {% endif %}
         <div class="form-layout">
           <div class="left-column">
             <section class="panel" aria-labelledby="project-heading">
               <h2 id="project-heading">📋 Мій проєкт</h2>
               <div class="field">
                 <label for="project-title">Назва проєкту</label>
-                <input id="project-title" name="project_title" type="text" placeholder="Наприклад: Як зменшити кількість пластику в школі" required maxlength="150">
+                <input id="project-title" name="project_title" type="text" value="{{ values.get('project_title', '') }}" placeholder="Наприклад: Як зменшити кількість пластику в школі" required maxlength="150">
               </div>
               <div class="field">
                 <label for="teacher-requirements">Завдання та вимоги вчителя</label>
-                <textarea id="teacher-requirements" name="teacher_requirements" rows="5" placeholder="Опиши, що потрібно було виконати..." required></textarea>
+                <textarea id="teacher-requirements" name="teacher_requirements" rows="5" placeholder="Опиши, що потрібно було виконати..." required>{{ values.get('teacher_requirements', '') }}</textarea>
               </div>
               <div class="field">
                 <label for="project-text">Текст виконаної роботи</label>
-                <textarea id="project-text" name="project_text" rows="10" placeholder="Встав або введи текст свого навчального проєкту..." required></textarea>
+                <textarea id="project-text" name="project_text" rows="10" placeholder="Встав або введи текст свого навчального проєкту..." required>{{ values.get('project_text', '') }}</textarea>
               </div>
             </section>
 
@@ -70,25 +78,25 @@
               <fieldset class="reflection-question">
                 <legend>Наскільки ти задоволений результатом своєї роботи?</legend>
                 <div class="choice-row">
-                  <label><input type="radio" name="satisfaction" value="low" required><span>Не дуже</span></label>
-                  <label><input type="radio" name="satisfaction" value="medium"><span>Частково</span></label>
-                  <label><input type="radio" name="satisfaction" value="high"><span>Дуже</span></label>
+                  <label><input type="radio" name="satisfaction" value="low"{% if values.get('satisfaction') == 'low' %} checked{% endif %} required><span>Не дуже</span></label>
+                  <label><input type="radio" name="satisfaction" value="medium"{% if values.get('satisfaction') == 'medium' %} checked{% endif %}><span>Частково</span></label>
+                  <label><input type="radio" name="satisfaction" value="high"{% if values.get('satisfaction') == 'high' %} checked{% endif %}><span>Дуже</span></label>
                 </div>
               </fieldset>
               <fieldset class="reflection-question">
                 <legend>Наскільки впевнено ти володієш матеріалом?</legend>
                 <div class="choice-row">
-                  <label><input type="radio" name="confidence" value="low" required><span>Невпевнено</span></label>
-                  <label><input type="radio" name="confidence" value="medium"><span>Достатньо</span></label>
-                  <label><input type="radio" name="confidence" value="high"><span>Впевнено</span></label>
+                  <label><input type="radio" name="confidence" value="low"{% if values.get('confidence') == 'low' %} checked{% endif %} required><span>Невпевнено</span></label>
+                  <label><input type="radio" name="confidence" value="medium"{% if values.get('confidence') == 'medium' %} checked{% endif %}><span>Достатньо</span></label>
+                  <label><input type="radio" name="confidence" value="high"{% if values.get('confidence') == 'high' %} checked{% endif %}><span>Впевнено</span></label>
                 </div>
               </fieldset>
               <fieldset class="reflection-question">
                 <legend>Скільки зусиль ти доклав для виконання проєкту?</legend>
                 <div class="choice-row">
-                  <label><input type="radio" name="effort" value="low" required><span>Небагато</span></label>
-                  <label><input type="radio" name="effort" value="medium"><span>Помірно</span></label>
-                  <label><input type="radio" name="effort" value="high"><span>Багато</span></label>
+                  <label><input type="radio" name="effort" value="low"{% if values.get('effort') == 'low' %} checked{% endif %} required><span>Небагато</span></label>
+                  <label><input type="radio" name="effort" value="medium"{% if values.get('effort') == 'medium' %} checked{% endif %}><span>Помірно</span></label>
+                  <label><input type="radio" name="effort" value="high"{% if values.get('effort') == 'high' %} checked{% endif %}><span>Багато</span></label>
                 </div>
               </fieldset>
             </section>
@@ -104,53 +112,53 @@
             <article class="criterion-card">
               <div class="criterion-title"><span class="criterion-icon">✧</span><div><h3>Правильність та точність</h3><p>Вірність розв'язків, відсутність помилок.</p></div></div>
               <div class="score-heading"><label for="score-accuracy">Моя оцінка</label><output for="score-accuracy" id="value-accuracy">9 / 12</output></div>
-              <input class="score-slider" type="range" id="score-accuracy" name="score_accuracy" min="0" max="12" value="9">
+              <input class="score-slider" type="range" id="score-accuracy" name="score_accuracy" min="0" max="12" value="{{ values.get('score_accuracy', '9') }}">
               <div class="range-labels"><span>0</span><span>12</span></div>
               <label class="reason-label" for="reason-accuracy">Чому я так вважаю?</label>
-              <textarea id="reason-accuracy" name="reason_accuracy" rows="2" placeholder="Наприклад: Я перевірив факти у двох джерелах..."></textarea>
+              <textarea id="reason-accuracy" name="reason_accuracy" rows="2" placeholder="Наприклад: Я перевірив факти у двох джерелах...">{{ values.get('reason_accuracy', '') }}</textarea>
             </article>
 
             <article class="criterion-card">
               <div class="criterion-title"><span class="criterion-icon">▱</span><div><h3>Обсяг та повнота</h3><p>Повнота виконання всіх частин завдання.</p></div></div>
               <div class="score-heading"><label for="score-completeness">Моя оцінка</label><output for="score-completeness" id="value-completeness">9 / 12</output></div>
-              <input class="score-slider" type="range" id="score-completeness" name="score_completeness" min="0" max="12" value="9">
+              <input class="score-slider" type="range" id="score-completeness" name="score_completeness" min="0" max="12" value="{{ values.get('score_completeness', '9') }}">
               <div class="range-labels"><span>0</span><span>12</span></div>
               <label class="reason-label" for="reason-completeness">Чому я так вважаю?</label>
-              <textarea id="reason-completeness" name="reason_completeness" rows="2" placeholder="Я виконав усі частини завдання, тому що..."></textarea>
+              <textarea id="reason-completeness" name="reason_completeness" rows="2" placeholder="Я виконав усі частини завдання, тому що...">{{ values.get('reason_completeness', '') }}</textarea>
             </article>
 
             <article class="criterion-card">
               <div class="criterion-title"><span class="criterion-icon">☷</span><div><h3>Дотримання вимог</h3><p>Відповідність інструкціям учителя.</p></div></div>
               <div class="score-heading"><label for="score-requirements">Моя оцінка</label><output for="score-requirements" id="value-requirements">9 / 12</output></div>
-              <input class="score-slider" type="range" id="score-requirements" name="score_requirements" min="0" max="12" value="9">
+              <input class="score-slider" type="range" id="score-requirements" name="score_requirements" min="0" max="12" value="{{ values.get('score_requirements', '9') }}">
               <div class="range-labels"><span>0</span><span>12</span></div>
               <label class="reason-label" for="reason-requirements">Чому я так вважаю?</label>
-              <textarea id="reason-requirements" name="reason_requirements" rows="2" placeholder="Я дотримався таких вимог учителя..."></textarea>
+              <textarea id="reason-requirements" name="reason_requirements" rows="2" placeholder="Я дотримався таких вимог учителя...">{{ values.get('reason_requirements', '') }}</textarea>
             </article>
 
             <article class="criterion-card">
               <div class="criterion-title"><span class="criterion-icon">♧</span><div><h3>Глибина розкриття теми</h3><p>Змістовність та використання додаткової інформації.</p></div></div>
               <div class="score-heading"><label for="score-depth">Моя оцінка</label><output for="score-depth" id="value-depth">9 / 12</output></div>
-              <input class="score-slider" type="range" id="score-depth" name="score_depth" min="0" max="12" value="9">
+              <input class="score-slider" type="range" id="score-depth" name="score_depth" min="0" max="12" value="{{ values.get('score_depth', '9') }}">
               <div class="range-labels"><span>0</span><span>12</span></div>
               <label class="reason-label" for="reason-depth">Чому я так вважаю?</label>
-              <textarea id="reason-depth" name="reason_depth" rows="2" placeholder="Я дослідив тему докладно та використав..."></textarea>
+              <textarea id="reason-depth" name="reason_depth" rows="2" placeholder="Я дослідив тему докладно та використав...">{{ values.get('reason_depth', '') }}</textarea>
             </article>
 
             <article class="criterion-card">
               <div class="criterion-title"><span class="criterion-icon">☏</span><div><h3>Зрозумілість та чіткість</h3><p>Логічність викладу й доступність пояснення.</p></div></div>
               <div class="score-heading"><label for="score-clarity">Моя оцінка</label><output for="score-clarity" id="value-clarity">9 / 12</output></div>
-              <input class="score-slider" type="range" id="score-clarity" name="score_clarity" min="0" max="12" value="9">
+              <input class="score-slider" type="range" id="score-clarity" name="score_clarity" min="0" max="12" value="{{ values.get('score_clarity', '9') }}">
               <div class="range-labels"><span>0</span><span>12</span></div>
               <label class="reason-label" for="reason-clarity">Чому я так вважаю?</label>
-              <textarea id="reason-clarity" name="reason_clarity" rows="2" placeholder="Мій текст зрозумілий, оскільки..."></textarea>
+              <textarea id="reason-clarity" name="reason_clarity" rows="2" placeholder="Мій текст зрозумілий, оскільки...">{{ values.get('reason_clarity', '') }}</textarea>
             </article>
           </section>
         </div>
 
-        <!-- Завершення: кнопка поки не надсилає форму -->
+        <!-- Надсилання самооцінювання -->
         <div class="form-footer">
-          <button class="primary-button" type="button" aria-describedby="future-feature">Завершити самооцінювання <span aria-hidden="true">→</span></button>
+          <button class="primary-button" type="submit" aria-describedby="future-feature">Завершити самооцінювання <span aria-hidden="true">→</span></button>
           <p>✦ Твоя оцінка — перший крок до вдосконалення!</p>
         </div>
         <p class="future-note" id="future-feature">Демонстраційна версія: збереження результатів та аналіз ШІ будуть доступні на наступних етапах розроблення.</p>

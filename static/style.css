@@ -146,3 +146,9 @@ textarea { resize: vertical; min-height: 66px; }
   .choice-row label { min-width: 75px; }
   .choice-row span { font-size: 11px; }
 }
+
+/* Повідомлення форми та результати */
+.form-errors { margin: 0 clamp(12px, 3vw, 36px) 17px; }
+.result-text { white-space: pre-wrap; overflow-wrap: anywhere; }
+.result-footer { margin-bottom: 24px; }
+.result-footer .primary-button { text-decoration: none; }

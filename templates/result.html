@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Результати самооцінювання | SelfCheck AI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+  <div class="site-shell">
+    <header class="site-header">
+      <a class="brand" href="{{ url_for('index') }}" aria-label="SelfCheck AI — головна">
+        <span class="brand-icon" aria-hidden="true">✓<span>✦</span></span>
+        <span class="brand-text"><strong>SelfCheck AI</strong><small>Твій помічник із самооцінювання</small></span>
+      </a>
+      <span class="grade-badge">🎓 7–11 класи</span>
+    </header>
+
+    <main>
+      <section class="intro">
+        <div>
+          <h1>Результати <span>самооцінювання</span></h1>
+          <p class="result-text">{{ assessment.project.project_title }}</p>
+        </div>
+      </section>
+
+      <div class="form-layout">
+        <div class="left-column">
+          <section class="panel" aria-labelledby="project-heading">
+            <h2 id="project-heading">Мій проєкт</h2>
+            <h3>Завдання та вимоги вчителя</h3>
+            <p class="result-text">{{ assessment.project.teacher_requirements }}</p>
+            <h3>Текст виконаної роботи</h3>
+            <p class="result-text">{{ assessment.project.project_text }}</p>
+          </section>
+
+          <section class="panel reflection-panel" aria-labelledby="reflection-heading">
+            <h2 id="reflection-heading">Мої враження</h2>
+            <dl>
+              {% for item in assessment.reflection %}
+              <dt><strong>{{ item.label }}</strong></dt>
+              <dd>{{ item.answer }}</dd>
+              {% endfor %}
+            </dl>
+          </section>
+        </div>
+
+        <section class="criteria-section" aria-labelledby="criteria-heading">
+          <h2 id="criteria-heading">Моя самооцінка</h2>
+          {% for item in assessment.scores %}
+          <article class="criterion-card">
+            <h3>{{ item.label }}</h3>
+            <p><strong>Моя оцінка</strong> {{ item.score }} / 12</p>
+            <p class="result-text">{{ item.reason or 'Пояснення не додано.' }}</p>
+          </article>
+          {% endfor %}
+        </section>
+      </div>
+
+      <div class="form-footer result-footer">
+        <a class="primary-button" href="{{ url_for('index') }}">Повернутися до самооцінювання</a>
+      </div>
+    </main>
+  </div>
+</body>
+</html>
