@@ -1,10 +1,11 @@
+import os
 from collections import OrderedDict
 from secrets import token_urlsafe
 from threading import Lock
 from time import monotonic
 
 from dotenv import load_dotenv
-from flask import Flask, render_template, request
+from flask import Flask, render_template, request, session
 
 from ai_service import (
     MAX_PROJECT_LENGTH,
@@ -16,9 +17,22 @@ from ai_service import (
 load_dotenv()
 
 app = Flask(__name__)
-app.config["MAX_CONTENT_LENGTH"] = 1_000_000
+session_secret = os.getenv("FLASK_SECRET_KEY", "").strip()
+if len(session_secret) < 32:
+    raise RuntimeError(
+        "Задай FLASK_SECRET_KEY у .env або в середовищі. "
+        "Потрібен випадковий ключ завдовжки щонайменше 32 символи."
+    )
 
-# Локальний сервер зберігає результати тимчасово, за випадковим токеном.
+app.config.update(
+    SECRET_KEY=session_secret,
+    MAX_CONTENT_LENGTH=1_000_000,
+    SESSION_COOKIE_HTTPONLY=True,
+    SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.getenv("FLASK_SESSION_COOKIE_SECURE") == "1",
+)
+
+# Записи тимчасово зберігаються за токеном і належать браузерній сесії.
 ASSESSMENT_TTL = 30 * 60
 MAX_ASSESSMENTS = 50
 assessments = OrderedDict()
@@ -128,10 +142,16 @@ def evaluate():
         return render_template("index.html", values=values, errors=errors), 400
 
     assessment = {"project": project, "scores": scores, "reflection": reflection}
+    session_id = session.get("assessment_session_id")
+    if session_id is None:
+        session_id = token_urlsafe(32)
+        session["assessment_session_id"] = session_id
+
     token = token_urlsafe(32)
     with assessments_lock:
         assessments[token] = {
             "created": monotonic(),
+            "session_id": session_id,
             "assessment": assessment,
             "analysis": None,
             "analysis_lock": Lock(),
@@ -152,6 +172,14 @@ def analyze():
             values={},
             errors=["Час зберігання самооцінки минув. Заповни форму ще раз."],
         ), 410
+
+    # Перевіряємо належність до читання даних, показу результату або виклику ШІ.
+    if session.get("assessment_session_id") != record["session_id"]:
+        return render_template(
+            "index.html",
+            values={},
+            errors=["Ця самооцінка недоступна в поточній сесії."],
+        ), 403
 
     assessment = record["assessment"]
     if request.form.get("privacy_confirmed") != "yes":
