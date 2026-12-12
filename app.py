@@ -1,6 +1,28 @@
+from collections import OrderedDict
+from secrets import token_urlsafe
+from threading import Lock
+from time import monotonic
+
+from dotenv import load_dotenv
 from flask import Flask, render_template, request
 
+from ai_service import (
+    MAX_PROJECT_LENGTH,
+    MAX_REQUIREMENTS_LENGTH,
+    AnalysisError,
+    analyze_project,
+)
+
+load_dotenv()
+
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = 1_000_000
+
+# Локальний сервер зберігає результати тимчасово, за випадковим токеном.
+ASSESSMENT_TTL = 30 * 60
+MAX_ASSESSMENTS = 50
+assessments = OrderedDict()
+assessments_lock = Lock()
 
 CRITERIA = {
     "accuracy": "Правильність та точність",
@@ -8,6 +30,14 @@ CRITERIA = {
     "requirements": "Дотримання вимог",
     "depth": "Глибина розкриття теми",
     "clarity": "Зрозумілість та чіткість",
+}
+
+CRITERION_DESCRIPTIONS = {
+    "accuracy": "Вірність розв’язків і фактів, відсутність помилок.",
+    "completeness": "Повнота виконання всіх частин завдання.",
+    "requirements": "Відповідність інструкціям учителя.",
+    "depth": "Змістовність і використання додаткової інформації.",
+    "clarity": "Логічність викладу й доступність пояснення.",
 }
 
 REFLECTION_QUESTIONS = {
@@ -32,6 +62,21 @@ REQUIRED_TEXT_FIELDS = {
 }
 
 
+@app.before_request
+def discard_expired_assessments():
+    with assessments_lock:
+        deadline = monotonic() - ASSESSMENT_TTL
+        while assessments and next(iter(assessments.values()))["created"] <= deadline:
+            assessments.popitem(last=False)
+
+
+@app.errorhandler(413)
+def request_too_large(_error):
+    return render_template(
+        "index.html", values={}, errors=["Запит завеликий. Скороти текст і спробуй ще раз."]
+    ), 413
+
+
 @app.get("/")
 def index():
     return render_template("index.html", values={})
@@ -51,6 +96,13 @@ def evaluate():
 
     if len(project["project_title"]) > 150:
         errors.append("Назва проєкту має містити щонайбільше 150 символів.")
+
+    for field, limit in (
+        ("project_text", MAX_PROJECT_LENGTH),
+        ("teacher_requirements", MAX_REQUIREMENTS_LENGTH),
+    ):
+        if len(project[field]) > limit:
+            errors.append(f"Поле «{REQUIRED_TEXT_FIELDS[field]}» має містити до {limit} символів.")
 
     scores = []
     for key, label in CRITERIA.items():
@@ -75,13 +127,73 @@ def evaluate():
     if errors:
         return render_template("index.html", values=values, errors=errors), 400
 
-    # Майбутній аналіз ШІ отримає лише текст, вимоги та перелік критеріїв.
     assessment = {"project": project, "scores": scores, "reflection": reflection}
-    return render_template("result.html", assessment=assessment)
+    token = token_urlsafe(32)
+    with assessments_lock:
+        assessments[token] = {
+            "created": monotonic(),
+            "assessment": assessment,
+            "analysis": None,
+            "analysis_lock": Lock(),
+        }
+        if len(assessments) > MAX_ASSESSMENTS:
+            assessments.popitem(last=False)
+    return render_template("result.html", assessment=assessment, token=token)
+
+
+@app.post("/analyze")
+def analyze():
+    token = request.form.get("assessment_token", "")
+    with assessments_lock:
+        record = assessments.get(token)
+    if record is None:
+        return render_template(
+            "index.html",
+            values={},
+            errors=["Час зберігання самооцінки минув. Заповни форму ще раз."],
+        ), 410
+
+    assessment = record["assessment"]
+    if request.form.get("privacy_confirmed") != "yes":
+        return render_template(
+            "result.html", assessment=assessment, token=token,
+            analysis_error="Підтвердь, що робота знеособлена або тестова.",
+        ), 400
+    project = assessment["project"]
+    criteria = {label: CRITERION_DESCRIPTIONS[key] for key, label in CRITERIA.items()}
+    try:
+        with record["analysis_lock"]:
+            if record["analysis"] is None:
+                # Передаємо тільки ці чотири значення. Самооцінки лишаються у Flask.
+                record["analysis"] = analyze_project(
+                    project_title=project["project_title"],
+                    teacher_requirements=project["teacher_requirements"],
+                    project_text=project["project_text"],
+                    criteria=criteria,
+                )
+            analysis = record["analysis"]
+    except AnalysisError as error:
+        return render_template(
+            "result.html", assessment=assessment, token=token, analysis_error=str(error)
+        ), 503
+
+    ai_scores = {item.criterion: item.score for item in analysis.criteria}
+    comparison = [
+        {
+            "criterion": item["label"],
+            "student_score": item["score"],
+            "ai_score": ai_scores[item["label"]],
+            "difference": abs(item["score"] - ai_scores[item["label"]]),
+        }
+        for item in assessment["scores"]
+    ]
+    return render_template(
+        "result.html", assessment=assessment, analysis=analysis, comparison=comparison
+    )
 
 
 @app.after_request
 def prevent_assessment_caching(response):
-    if request.endpoint == "evaluate":
+    if request.endpoint in {"evaluate", "analyze"}:
         response.headers["Cache-Control"] = "no-store"
     return response
