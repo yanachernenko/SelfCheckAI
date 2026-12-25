@@ -1,21 +1,13 @@
-"""Незалежний аналіз навчальних проєктів через Gemini API."""
+"""Підготовка запиту та перевірка результату аналізу."""
 
 import json
 import os
 from collections.abc import Mapping
 
-import httpx
-from google import genai
-from google.genai import types
-from google.genai._interactions_errors import (
-    APIConnectionError,
-    APIError,
-    APIResponseValidationError,
-    RateLimitError,
-)
 from pydantic import BaseModel, ConfigDict, Field
 
-DEFAULT_MODEL = "gemini-3.1-flash-lite"
+from ai_providers import PROVIDERS
+
 MAX_PROJECT_LENGTH = 20_000
 MAX_REQUIREMENTS_LENGTH = 5_000
 
@@ -84,7 +76,7 @@ def analyze_project(
     project_text: str,
     criteria: Mapping[str, str],
 ) -> ProjectAnalysis:
-    """Отримує та перевіряє структуровану відповідь Gemini."""
+    """Отримує та перевіряє структуровану відповідь обраного провайдера."""
     if not project_text.strip():
         raise AnalysisError("Додай текст роботи, щоб отримати аналіз.")
     if len(project_text) > MAX_PROJECT_LENGTH:
@@ -92,45 +84,21 @@ def analyze_project(
     if len(teacher_requirements) > MAX_REQUIREMENTS_LENGTH:
         raise AnalysisError(f"Вимоги вчителя мають містити до {MAX_REQUIREMENTS_LENGTH} символів.")
 
-    api_key = os.getenv("GEMINI_API_KEY", "").strip()
-    if not api_key:
-        raise AnalysisError("Аналіз ШІ недоступний. Попроси адміністратора налаштувати ключ Gemini.")
-
-    model = os.getenv("GEMINI_MODEL", "").strip() or DEFAULT_MODEL
-    try:
-        with genai.Client(
-            api_key=api_key,
-            vertexai=False,
-            http_options=types.HttpOptions(
-                timeout=45_000,
-                retry_options=types.HttpRetryOptions(attempts=1),
-            ),
-        ) as client:
-            interaction = client.interactions.create(
-                model=model,
-                input=build_prompt(project_title, teacher_requirements, project_text, criteria),
-                system_instruction=SYSTEM_INSTRUCTION,
-                store=False,
-                response_format={
-                    "type": "text",
-                    "mime_type": "application/json",
-                    "schema": ProjectAnalysis.model_json_schema(),
-                },
-            )
-    except (APIConnectionError, httpx.RequestError, OSError):
-        raise AnalysisError("Не вдалося з’єднатися з Gemini. Спробуй ще раз.") from None
-    except RateLimitError:
-        raise AnalysisError("Ліміт запитів до Gemini вичерпано. Спробуй пізніше.") from None
-    except (APIResponseValidationError, ValueError):
-        raise AnalysisError("Gemini повернув некоректний аналіз. Спробуй ще раз.") from None
-    except APIError:
-        raise AnalysisError("Gemini не зміг виконати аналіз. Спробуй пізніше.") from None
+    provider_name = os.getenv("AI_PROVIDER", "").strip().lower()
+    provider = PROVIDERS.get(provider_name)
+    if provider is None:
+        raise AnalysisError("Аналіз ШІ недоступний. Попроси адміністратора налаштувати провайдера.")
 
     try:
-        analysis = ProjectAnalysis.model_validate_json(interaction.output_text or "")
+        response = provider.generate_json(
+            instructions=SYSTEM_INSTRUCTION,
+            prompt=build_prompt(project_title, teacher_requirements, project_text, criteria),
+            schema=ProjectAnalysis.model_json_schema(),
+        )
+        analysis = ProjectAnalysis.model_validate_json(response)
         # Схема перевіряє типи й діапазон, а тут звіряємо назви критеріїв.
         if {item.criterion for item in analysis.criteria} != set(criteria):
             raise ValueError("Unexpected criteria")
     except ValueError:
-        raise AnalysisError("Gemini повернув неповний або некоректний аналіз. Спробуй ще раз.") from None
+        raise AnalysisError("Провайдер повернув неповний або некоректний аналіз. Спробуй ще раз.") from None
     return analysis

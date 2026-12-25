@@ -59,15 +59,15 @@
 
       {% if analysis %}
       <section class="panel analysis-panel" aria-labelledby="analysis-heading">
-        <h2 id="analysis-heading">Порівняння з оцінкою Gemini</h2>
-        <p>Ти можеш не погодитися з оцінкою ШІ. Порівняй аргументи й виріши, що варто покращити.</p>
+        <h2 id="analysis-heading">Порівняння з тестовими балами</h2>
+        <p>Це тестовий аналіз із готовими прикладами. ШІ не оцінював твою роботу.</p>
         <div class="comparison-scroll" tabindex="0" role="region" aria-labelledby="analysis-heading">
           <table class="comparison-table">
             <thead>
               <tr>
                 <th scope="col">Критерій</th>
                 <th scope="col">Самооцінка учня</th>
-                <th scope="col">Оцінка Gemini</th>
+                <th scope="col">Тестовий бал</th>
                 <th scope="col">Різниця</th>
               </tr>
             </thead>
@@ -87,7 +87,7 @@
         <article class="criterion-card">
           <h3>{{ item.criterion }}</h3>
           <p class="result-text"><strong>Пояснення</strong> {{ item.explanation }}</p>
-          <h4>Докази з роботи</h4>
+          <h4>Приклади доказів</h4>
           {% if item.evidence %}
           <ul>
             {% for evidence in item.evidence %}<li class="result-text">{{ evidence }}</li>{% endfor %}
@@ -106,14 +106,14 @@
           {% for limitation in analysis.limitations %}<li class="result-text">{{ limitation }}</li>{% endfor %}
         </ul>
         {% else %}
-        <p>Gemini не зазначив додаткових обмежень.</p>
+        <p>Додаткових обмежень не зазначено.</p>
         {% endif %}
       </section>
       {% elif token %}
       <section class="panel analysis-panel" aria-labelledby="analysis-heading">
         <h2 id="analysis-heading">Аналіз ШІ</h2>
         {% if analysis_error %}<p role="alert">{{ analysis_error }}</p>{% endif %}
-        <p id="analysis-privacy">Назву, вимоги та текст проєкту буде надіслано до Google. Використовуй тестову або знеособлену роботу без імен, контактів та інших особистих даних.</p>
+        <p id="analysis-privacy">Тестовий режим використовує готові приклади. Дані проєкту залишаються в цьому застосунку.</p>
         <form method="post" action="{{ url_for('analyze') }}">
           <input type="hidden" name="assessment_token" value="{{ token }}">
           <label>
