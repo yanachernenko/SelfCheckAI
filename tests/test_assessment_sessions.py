@@ -39,7 +39,7 @@ class AssessmentSessionTests(unittest.TestCase):
         self.analyze_project = provider.start()
         self.addCleanup(provider.stop)
 
-    def create_assessment(self, client, title):
+    def submit_assessment(self, client, title):
         data = {
             "project_title": title,
             "teacher_requirements": "Навести приклад",
@@ -50,7 +50,10 @@ class AssessmentSessionTests(unittest.TestCase):
             **{f"score_{key}": "3" for key in CRITERIA},
             **{f"reason_{key}": "Пояснення учня" for key in CRITERIA},
         }
-        response = client.post("/evaluate", data=data)
+        return client.post("/evaluate", data=data)
+
+    def create_assessment(self, client, title):
+        response = self.submit_assessment(client, title)
         self.assertEqual(response.status_code, 200)
         self.assertIn(title, response.text)
         match = re.search(r'name="assessment_token" value="([^"]+)"', response.text)
@@ -108,3 +111,23 @@ class AssessmentSessionTests(unittest.TestCase):
         self.assertNotIn(self.token_a, assessments)
         self.assertNotIn("Проєкт учня А", response.text)
         self.analyze_project.assert_not_called()
+
+
+    def test_full_storage_preserves_active_records_from_both_sessions(self):
+        with patch("app.MAX_ASSESSMENTS", 2):
+            response = self.submit_assessment(self.client_b, "Нова самооцінка")
+        self.assertEqual(response.status_code, 503)
+        self.assertIn("Сховище самооцінок тимчасово заповнене", response.text)
+        self.assertIn('value="Нова самооцінка"', response.text)
+        self.assertEqual(set(assessments), {self.token_a, self.token_b})
+
+        original = self.analyze(self.client_a, self.token_a)
+        self.assertEqual(original.status_code, 200)
+        self.assertIn("Проєкт учня А", original.text)
+
+    def test_expiration_frees_capacity_for_new_records(self):
+        created = assessments[self.token_b]["created"]
+        with patch("app.monotonic", return_value=created + ASSESSMENT_TTL):
+            with patch("app.MAX_ASSESSMENTS", 2):
+                new_token = self.create_assessment(self.client_b, "Нова самооцінка")
+        self.assertEqual(set(assessments), {new_token})

@@ -79,8 +79,11 @@ REQUIRED_TEXT_FIELDS = {
 @app.before_request
 def discard_expired_assessments():
     with assessments_lock:
-        deadline = monotonic() - ASSESSMENT_TTL
-        while assessments and next(iter(assessments.values()))["created"] <= deadline:
+        now = monotonic()
+        while assessments:
+            oldest = next(iter(assessments.values()))
+            if oldest["created"] + ASSESSMENT_TTL > now:
+                break
             assessments.popitem(last=False)
 
 
@@ -149,15 +152,23 @@ def evaluate():
 
     token = token_urlsafe(32)
     with assessments_lock:
-        assessments[token] = {
-            "created": monotonic(),
-            "session_id": session_id,
-            "assessment": assessment,
-            "analysis": None,
-            "analysis_lock": Lock(),
-        }
-        if len(assessments) > MAX_ASSESSMENTS:
-            assessments.popitem(last=False)
+        storage_full = len(assessments) >= MAX_ASSESSMENTS
+        if not storage_full:
+            assessments[token] = {
+                "created": monotonic(),
+                "session_id": session_id,
+                "assessment": assessment,
+                "analysis": None,
+                "analysis_lock": Lock(),
+            }
+
+    if storage_full:
+        return render_template(
+            "index.html",
+            values=values,
+            errors=["Сховище самооцінок тимчасово заповнене. Спробуй надіслати форму пізніше."],
+        ), 503
+
     return render_template("result.html", assessment=assessment, token=token)
 
 
